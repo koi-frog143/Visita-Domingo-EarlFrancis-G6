@@ -5,19 +5,11 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from .storage import PrivateIDStorage
-
 
 def private_id_path(instance, filename):
     # Never retain a visitor-supplied name or expose a public media URL.
     suffix = filename.rsplit(".", 1)[-1].lower()
     return f"ids/{instance.visitor_id}/{uuid.uuid4().hex}.{suffix}"
-
-
-class PrivateIDFile(models.Model):
-    name = models.CharField(max_length=255, primary_key=True)
-    content = models.BinaryField()
-    digest = models.CharField(max_length=64, db_index=True)
 
 
 class IDDocument(models.Model):
@@ -29,7 +21,7 @@ class IDDocument(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     visitor = models.ForeignKey("accounts.VisitorProfile", on_delete=models.PROTECT, related_name="id_documents")
     document_type = models.CharField(max_length=40)
-    file = models.FileField(upload_to=private_id_path, storage=PrivateIDStorage(), max_length=255)
+    file = models.FileField(upload_to=private_id_path, max_length=255)
     review_status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
     reviewed_at = models.DateTimeField(null=True, blank=True)
