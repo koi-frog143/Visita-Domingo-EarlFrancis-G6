@@ -98,6 +98,12 @@ class VisitRequest(models.Model):
         return self.status in [self.Status.PENDING, self.Status.APPROVED]
 
 
+class VisitPass(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    visit = models.OneToOneField(VisitRequest, on_delete=models.PROTECT, related_name="entry_pass")
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+
 class AuditLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

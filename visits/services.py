@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import CustomUser, VisitorProfile
-from .models import AuditLog, IDDocument, VisitRequest
+from .models import AuditLog, IDDocument, VisitPass, VisitRequest
 
 
 def record_action(actor, entity, action):
@@ -35,6 +35,9 @@ def decide_visit(*, actor, visit_id, decision):
     visit.status = decision
     visit.decided_at = timezone.now()
     visit.save(update_fields=["status", "decided_at"])
+    if decision == VisitRequest.Status.APPROVED:
+        entry_pass = VisitPass.objects.create(visit=visit)
+        record_action(actor, entry_pass, "PASS_ISSUED")
     record_action(actor, visit, f"VISIT_{decision}")
     return visit
 

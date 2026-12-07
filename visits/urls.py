@@ -1,7 +1,8 @@
 from django.urls import path
-from . import views
+from . import passes, views
 
 urlpatterns = [
+    path("<uuid:pk>/pass.png", passes.pass_image, name="pass_image"),
     path("", views.visit_list, name="visit_list"),
     path("new/", views.visit_create, name="visit_create"),
     path("ids/", views.id_list, name="id_list"),
