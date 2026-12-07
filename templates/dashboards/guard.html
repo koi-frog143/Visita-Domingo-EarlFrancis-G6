@@ -5,8 +5,8 @@
 {% include 'partials/welcome_banner.html' %}
 <div class="section-heading"><h2>Your security workspace</h2><a href="{% url 'profile' %}">My profile →</a></div>
 <div class="cards service-cards">
-<article class="card"><span class="icon-tile">{% include 'partials/icon.html' with icon='resident-icon-ticket1.svg' %}</span><h3>QR check-in</h3><p>Verify approved visitor passes.</p><span class="tag">Coming soon</span></article>
-<article class="card"><span class="icon-tile">{% include 'partials/icon.html' with icon='resident-icon-book2.svg' %}</span><h3>QR check-out</h3><p>Record departures and exit times.</p><span class="tag">Coming soon</span></article>
+<a class="card" href="{% url 'gate_entry' %}"><span class="icon-tile">{% include 'partials/icon.html' with icon='resident-icon-ticket1.svg' %}</span><h3>QR check-in</h3><p>Verify approved visitor passes.</p><span class="card-link">Check in</span></a>
+<a class="card" href="{% url 'gate_exit' %}"><span class="icon-tile">{% include 'partials/icon.html' with icon='resident-icon-book2.svg' %}</span><h3>QR check-out</h3><p>Record departures and exit times.</p><span class="card-link">Check out</span></a>
 <article class="card"><span class="icon-tile">{% include 'partials/icon.html' with icon='admin-icon-users1.svg' %}</span><h3>Active visitors</h3><p>Keep an eye on your shared space.</p><span class="tag">Coming soon</span></article>
 </div>
 {% endblock %}

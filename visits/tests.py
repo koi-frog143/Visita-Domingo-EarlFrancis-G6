@@ -15,7 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CustomUser, ResidentProfile, VisitorProfile
-from .models import AuditLog, IDDocument, PrivateIDFile, VisitRequest
+from .models import AuditLog, GateEvent, IDDocument, PrivateIDFile, VisitPass, VisitRequest
+from .passes import pass_signer
 from .services import decide_visit, review_document
 
 
@@ -450,7 +451,59 @@ class VisitWorkflowTests(TestCase):
         with connection.cursor() as cursor:
             cursor.execute("SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')")
             for (role,) in cursor.fetchall():
-                for model in [VisitRequest, IDDocument, PrivateIDFile, AuditLog]:
+                for model in [VisitRequest, IDDocument, PrivateIDFile, AuditLog, VisitPass, GateEvent]:
                     for privilege in ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"]:
                         cursor.execute("SELECT has_table_privilege(%s, %s, %s)", [role, model._meta.db_table, privilege])
                         self.assertFalse(cursor.fetchone()[0])
+
+    def test_pass_ownership_and_gate_lifecycle(self):
+        visit = self.visit()
+        self.verified()
+        image = reverse("pass_image", args=[visit.pk])
+        self.assertEqual(self.client.get(image).status_code, 404)
+        decide_visit(actor=self.resident, visit_id=visit.pk, decision="APPROVED")
+        response = self.client.get(image)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertIn("no-store", response["Cache-Control"])
+        token = pass_signer().sign(visit.entry_pass.pk.hex)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(image).status_code, 404)
+        entry, exit_url = reverse("gate_entry"), reverse("gate_exit")
+        self.assertEqual(self.client.post(entry, {"token": token}).status_code, 403)
+        self.client.force_login(self.guard)
+        self.assertContains(self.client.post(entry, {"token": token}), "only during")
+        self.assertContains(self.client.post(exit_url, {"token": token}), "must check in")
+        self.assertContains(self.client.post(entry, {"token": token + "x"}), "not a valid")
+        VisitRequest.objects.filter(pk=visit.pk).update(expected_start_at=timezone.now() - timedelta(hours=2))
+        self.assertContains(self.client.post(entry, {"token": token}), self.visitor.full_name)
+        self.assertFalse(GateEvent.objects.exists())
+        confirm = {"token": token, "step": "confirm"}
+        self.assertRedirects(self.client.post(entry, confirm), entry)
+        self.assertContains(self.client.post(entry, confirm), "already been recorded")
+        self.client.force_login(self.visitor)
+        self.client.post(reverse("visit_cancel", args=[visit.pk]))
+        visit.refresh_from_db()
+        self.assertEqual(visit.status, "APPROVED")
+        VisitRequest.objects.filter(pk=visit.pk).update(expected_end_at=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(self.client.get(image).status_code, 200)
+        self.client.force_login(self.guard)
+        self.assertRedirects(self.client.post(exit_url, confirm), exit_url)
+        self.assertContains(self.client.post(exit_url, confirm), "already been recorded")
+        self.assertEqual(list(GateEvent.objects.values_list("kind", "guard_id")), [("ENTRY", self.guard.pk), ("EXIT", self.guard.pk)])
+        self.client.force_login(self.visitor)
+        self.assertEqual(self.client.get(image).status_code, 404)
+
+    def test_cancellation_between_scan_and_confirmation(self):
+        self.verified()
+        visit = self.visit()
+        decide_visit(actor=self.resident, visit_id=visit.pk, decision="APPROVED")
+        token = pass_signer().sign(visit.entry_pass.pk.hex)
+        VisitRequest.objects.filter(pk=visit.pk).update(expected_start_at=timezone.now() - timedelta(minutes=1))
+        entry = reverse("gate_entry")
+        self.client.force_login(self.guard)
+        self.assertContains(self.client.post(entry, {"token": token}), "Confirm check-in")
+        self.client.force_login(self.visitor)
+        self.client.post(reverse("visit_cancel", args=[visit.pk]))
+        self.client.force_login(self.guard)
+        self.assertContains(self.client.post(entry, {"token": token, "step": "confirm"}), "no longer has approval")
+        self.assertFalse(GateEvent.objects.exists())

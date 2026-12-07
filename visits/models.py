@@ -95,7 +95,34 @@ class VisitRequest(models.Model):
 
     @property
     def can_cancel(self):
-        return self.status in [self.Status.PENDING, self.Status.APPROVED]
+        return self.status == self.Status.PENDING or (
+            self.status == self.Status.APPROVED and not GateEvent.objects.filter(entry_pass__visit=self).exists()
+        )
+
+
+class VisitPass(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    visit = models.OneToOneField(VisitRequest, on_delete=models.PROTECT, related_name="entry_pass")
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+
+class GateEvent(models.Model):
+    class Kind(models.TextChoices):
+        ENTRY = "ENTRY", "Check-in"
+        EXIT = "EXIT", "Check-out"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entry_pass = models.ForeignKey(VisitPass, on_delete=models.PROTECT, related_name="events")
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+    guard = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["recorded_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["entry_pass", "kind"], name="one_gate_event_per_kind"),
+            models.CheckConstraint(condition=models.Q(kind__in=["ENTRY", "EXIT"]), name="valid_gate_event_kind"),
+        ]
 
 
 class AuditLog(models.Model):
