@@ -1,0 +1,34 @@
+{% extends 'visits/base.html' %}
+{% load static %}
+{% block title %}{{ action }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1>{{ action }}</h1></div>
+<section class="panel">
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if visit %}
+  <h2>Confirm {{ action|lower }}</h2>
+  <dl class="detail-list">
+    <div><dt>Visitor</dt><dd>{{ visit.visitor.user.full_name }}</dd></div>
+    <div><dt>Host</dt><dd>{{ visit.resident.user.full_name }} · Unit {{ visit.resident.unit_number }}</dd></div>
+    <div><dt>Scheduled visit</dt><dd>{{ visit.expected_start_at }} – {{ visit.expected_end_at }}</dd></div>
+    <div><dt>Current state</dt><dd>{% if checking_in %}Approved, awaiting arrival{% else %}Checked in{% endif %}</dd></div>
+  </dl>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="btn btn-primary" name="step" value="confirm">Confirm {{ action|lower }}</button>
+    <a class="btn btn-outline" href="{{ request.path }}">Scan another pass</a>
+  </form>
+{% else %}
+  <h2>Scan a visitor pass</h2>
+  <p>Use the camera or select a saved QR image. Review the visit before recording {{ action|lower }}.</p>
+  <button id="camera" class="btn btn-primary" type="button">Start camera</button>
+  <label for="qr-file">QR image</label><input id="qr-file" type="file" accept="image/*">
+  <p id="scan-status" role="status" aria-live="polite"></p>
+  <video id="preview" playsinline muted hidden style="max-width:100%" aria-label="Camera preview"></video>
+  <form id="scan-form" method="post">{% csrf_token %}<input type="hidden" name="token"></form>
+  <noscript>Enable JavaScript to scan a QR pass.</noscript>
+  <script defer src="{% static 'vendor/jsqr/jsQR.js' %}"></script>
+  <script defer src="{% static 'js/gate.js' %}"></script>
+{% endif %}
+</section>
+{% endblock %}

@@ -2,6 +2,8 @@ from django.urls import path
 from . import passes, views
 
 urlpatterns = [
+    path("gate/check-in/", passes.gate_scan, {"kind": "ENTRY"}, name="gate_entry"),
+    path("gate/check-out/", passes.gate_scan, {"kind": "EXIT"}, name="gate_exit"),
     path("<uuid:pk>/pass.png", passes.pass_image, name="pass_image"),
     path("", views.visit_list, name="visit_list"),
     path("new/", views.visit_create, name="visit_create"),
