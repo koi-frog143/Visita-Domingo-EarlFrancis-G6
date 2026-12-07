@@ -1,4 +1,4 @@
-"""Visita settings for Django templates and PostgreSQL."""
+"""Visita PD2. Django templates + PostgreSQL only."""
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -27,7 +27,6 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -66,11 +65,6 @@ DATABASES = {
     }
 }
 AUTH_USER_MODEL = "accounts.CustomUser"
-db = DATABASES["default"]
-if db["TEST"]["NAME"] in {db["NAME"], "postgres", "template0", "template1"}:
-    raise RuntimeError("Set DB_TEST_NAME to a separate, disposable database.")
-if db["HOST"].endswith(".pooler.supabase.com"):
-    db["ENGINE"] = "config.pooler_backend"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -83,7 +77,6 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-WHITENOISE_USE_FINDERS = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"

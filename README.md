@@ -1,4 +1,4 @@
-# Visita — Project Development 3
+# Visita — Project Development 2
 
 Digital visitor management for boarding houses and apartments using Django templates and PostgreSQL.
 
@@ -30,7 +30,7 @@ This increment implements SDD F-04 plus its F-03 prerequisite. Temporary codes, 
 
 The linked [Figma account design](https://www.figma.com/design/d7KNK7ww1yisdPfF3hS9Fi/Visita---Visitor-Management?node-id=3-35) supplied DM Sans and the forest/sage/cream visual system. New request and ID views extend those patterns; the file does not contain exact PD2 screen layouts.
 
-The [manual Git workflow](GIT_WORKFLOW.md) includes the four PD3 branches and the release into `main`.
+Follow the [manual Git workflow](GIT_WORKFLOW.md) to commit the dashboard integration and release through `develop`. The student completes the report and captures submission evidence manually; prepared report examples are kept local and excluded from this feature commit.
 
 ## Technology and design
 
@@ -70,7 +70,8 @@ In Supabase's Connect dialog select **Session pooler**, then copy its exact host
 
 ```dotenv
 SECRET_KEY='YOUR_GENERATED_SECRET'
-VISITA_DEBUG=False
+DEBUG=True
+VISITA_DEBUG=True
 DB_NAME=postgres
 DB_USER=postgres.YOUR_PROJECT_REFERENCE
 DB_PASSWORD='YOUR_DATABASE_PASSWORD'
@@ -112,12 +113,12 @@ Existing Resident or Visitor profiles lock their account to the matching role. D
 
 Log out with the navigation button (POST). Admins create Guard/Resident accounts and manage unit assignments. Public registration never grants privileged roles.
 
-## Run the PD3 tests
+## Verify safely
 
-Activate the virtual environment and use a development PostgreSQL account with database creation permission. Set `DB_TEST_NAME` to a separate disposable database name. Django creates it, runs the account, dashboard, and visits suites, then removes it. With a Supabase session pooler, teardown also closes retained connections to that test database.
+Use a PostgreSQL development connection with database-creation permission. The helper creates a unique separate test database, refuses to reuse an existing database, runs checks, and removes only its own test database. On Supabase it handles retained session-pooler connections during teardown. It never chooses the application database as its test database.
 
 ```bash
-python manage.py test
+python scripts/verify_pd2.py
 python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
@@ -153,12 +154,10 @@ Fill the supplied Word template and add your own screenshots and actual PR links
 
 ## Private upload storage and current limits
 
-For a PD2 upgrade, pause uploads and run `python manage.py migrate` on the host with the original `media/private/` directory. Migration 0004 copies the referenced files into the protected PostgreSQL table `visits_privateidfile`. If an original is missing, restore the file from backup and retry. The migration preserves the originals. After migration, another host using the same database can download existing IDs through the administrator-only endpoint. Include the private table in protected database backups. Each upload is capped at 5 MB.
-
-The ID list paginates 15 submissions at a time. Visitor ownership filters apply before pagination. Repeated identical pending ID submissions and active visit requests redirect to the saved record or list. WhiteNoise serves the existing static assets with `VISITA_DEBUG=False`; restart Django after changing the environment. Unknown URLs and unexpected errors use the custom 404 and 500 templates.
+ID images are stored under ignored `media/private/`; PostgreSQL stores protected references/review metadata. There is no public media route. Only Administrators can download images, with private/no-store caching and attachment responses. Use fictional sample IDs for the lab. A deployed host needs durable private storage or a secure copy of the private directory. The ID list shows the newest 100 submissions; visits have pagination and status filtering. Successful workflow actions write audit records; an audit viewer is later work.
 
 ## Secrets and commits
 
 `.env`, `.local/`, virtual environments, generated credentials, uploads and Python caches are ignored. If a database password has been shared, rotate it in Supabase and update only the private `.env`; it is separate from your Django account password. Debug mode is for local development.
 
-Use the PD3 section of [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for commit groups and PR targets. Keep merged work branches.
+Follow [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for the exact two PD2 feature branches, file groups, commit messages, two PRs into `develop` and release PR into `main`. No automatic commits or pushes are made. Keep merged feature branches as the lab requires.
