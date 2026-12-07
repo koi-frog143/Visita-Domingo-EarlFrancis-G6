@@ -7,15 +7,15 @@ Django visitor management for a boarding house or apartment. A visitor requests 
 
 ## Deployment link
 
-Pending manual activation on Render. Replace this line and the deployment field on the SRS cover with the verified public HTTPS address before submission.
+[Open Visita on Render](https://visita-domingo-earlfrancis-g6.onrender.com/)
 
-## Deploy from main
+## Deployment from main
 
 1. Create a **dedicated Supabase PostgreSQL project for fictional grading data**. In **Connect**, select the session pooler and copy its exact host, username, database name and port (normally `postgres` and `5432`). Use the database password. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
 2. In Render, create a Blueprint from this GitHub repository, choose branch `main`, and use the committed `render.yaml`. It defines a free Python web service and generates the Django secret. Enter `DB_HOST`, `DB_USER`, and `DB_PASSWORD` as environment variables in Render. Set `VISITA_GRADING_DEMO=true` only on the dedicated grading installation. If the pooler specifies a different database name or port, update `DB_NAME` or `DB_PORT` to match. [Render Blueprint reference](https://render.com/docs/blueprint-spec)
 3. Apply the Blueprint. The build installs requirements, runs `collectstatic --noinput`, applies migrations, and runs `seed_grading` when enabled. Gunicorn starts `config.wsgi:application` on Render’s port. Django uses the assigned Render hostname for allowed hosts and the trusted HTTPS origin, disables debug, and requires secure cookies and database SSL. WhiteNoise serves the collected scanner, images, fonts and CSS.
 4. Check the build and start logs, then open Render’s assigned HTTPS address signed out. Verify the four logins, the walkthrough below, a nested page’s assets, and the custom 404 at `/missing-page/`. Test the camera on a phone over HTTPS and the image picker on desktop. Open the repository signed out and confirm the PDF opens on `main`.
-5. Once verified, add the live URL here and to the Word cover, export the PDF under its existing filename, commit on a documentation branch, and merge through `develop` into `main` **before the course deadline**. Submit the verified deployment and repository URLs through the [course form](https://forms.gle/ojY9HUsibAmR9fp29). Keep the app and database available through grading. Free Render services can take about a minute to wake after inactivity. [Free service behavior](https://render.com/docs/free)
+The grading service was deployed from `main` using this Blueprint and the Supabase session pooler. After the database credentials were updated in Render, the build succeeded and all four grading accounts opened their role dashboards over HTTPS. Keep the app and database available through grading. Free Render services can take about a minute to wake after inactivity. [Free service behavior](https://render.com/docs/free)
 
 ## Grading accounts
 
@@ -36,9 +36,11 @@ These public test credentials are created by `seed_grading`. Use fictional ident
 4. As Guard, select **Check in**, start the phone camera and point it at the visitor’s pass. On a desktop, choose the saved image instead. Review the visitor, host, window and state, then confirm. At departure, choose **Check out**, scan the same pass, and confirm. Open the visit as Visitor or Resident to see both times and the recording guard.
 5. Completed passes retain their history. For a fresh pass, repeat steps 1–3 with a new request. A grading deployment build also replenishes missing actionable samples. Active-visitor monitoring and aggregate activity reports are future work.
 
-## Local verification
+## Verification
 
-The release passed 94 Django tests on an isolated PostgreSQL 18 instance with Supabase-style API roles. A headless Chrome walkthrough exercised all four roles, ID review, approval, QR download, check-in with a simulated camera, check-out from an image, and the custom 404. Hosted HTTPS and a physical phone camera are checked after manual activation.
+On the hosted HTTPS site, four separate private Chrome sessions opened their respective role dashboards. A visitor created a new visit, the addressed resident approved it, and a guard confirmed check-in and check-out using the downloaded pass image. Reopening the visit showed both gate events. The scanner loaded its static assets and an invalid URL returned the branded HTTP 404.
+
+The release passed 94 Django tests on an isolated PostgreSQL 18 instance with Supabase-style API roles. A headless Chrome walkthrough exercised all four roles, ID review, approval, QR download, check-in with a simulated camera, check-out from an image, and the custom 404.
 
 ## Fresh clone setup
 
