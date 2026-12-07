@@ -13,6 +13,17 @@ if not SECRET_KEY:
 # VISITA_DEBUG avoids collisions with unrelated Windows DEBUG variables.
 DEBUG = os.getenv("VISITA_DEBUG", os.getenv("DEBUG", "False")).strip().lower() == "true"
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ON_RENDER = os.getenv("RENDER") == "true"
+if ON_RENDER:
+    DEBUG = False
+    domain = os.environ["RENDER_EXTERNAL_HOSTNAME"]
+    ALLOWED_HOSTS = [domain]
+    CSRF_TRUSTED_ORIGINS = [f"https://{domain}"]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 86400
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -67,6 +78,11 @@ DATABASES = {
 }
 AUTH_USER_MODEL = "accounts.CustomUser"
 db = DATABASES["default"]
+if ON_RENDER:
+    for variable in ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"):
+        if not os.getenv(variable):
+            raise RuntimeError(f"Set {variable} in the Render environment.")
+    db["OPTIONS"]["sslmode"] = "require"
 if db["TEST"]["NAME"] in {db["NAME"], "postgres", "template0", "template1"}:
     raise RuntimeError("Set DB_TEST_NAME to a separate, disposable database.")
 if db["HOST"].endswith(".pooler.supabase.com"):
@@ -81,9 +97,15 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Manila"
 USE_I18N = True
 USE_TZ = True
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-WHITENOISE_USE_FINDERS = True
+WHITENOISE_USE_FINDERS = not ON_RENDER
+if ON_RENDER:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
