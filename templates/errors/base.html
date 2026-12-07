@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Visita</title>
+  <style>
+    body { margin: 0; background: #f7f8f2; color: #183f34; font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 34rem; margin: 12vh auto; padding: 2rem; }
+    .brand { font-size: 1.4rem; font-weight: 700; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.2; margin: .35rem 0; }
+    .code { margin: 3rem 0 .4rem; }
+    a { display: inline-block; color: #195640; font-weight: 600; }
+  </style>
+</head>
+<body><main><div class="brand">Visita</div>{% block content %}{% endblock %}
+  <a href="/">Return to Visita home</a>
+</main></body>
+</html>
