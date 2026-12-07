@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: visita-domingo-earlfrancis-g6
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: bash scripts/render-build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --access-logfile -
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.9"
+      - key: VISITA_DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DB_NAME
+        value: postgres
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_SSLMODE
+        value: require
+      - key: VISITA_GRADING_DEMO
+        sync: false
