@@ -23,6 +23,11 @@ class AccountsTests(TestCase):
         ResidentProfile.objects.create(user=cls.resident, unit_number="101")
         cls.guard = User.objects.create_user(email="guard@example.com", full_name="Test Guard", password="StrongPass123!", role="GUARD")
 
+    def test_empty_registration_and_profile_posts_show_required_fields(self):
+        self.assertContains(self.client.post(reverse("register"), {}), "This field is required")
+        self.client.force_login(self.visitor)
+        self.assertContains(self.client.post(reverse("edit_profile"), {}), "This field is required")
+
     def test_registration_creates_visitor_and_profile(self):
         response = self.client.post(reverse("register"), {
             "full_name": "New Visitor", "email": "NEW@Example.com", "phone": "09123456789",

@@ -1,9 +1,12 @@
 import io
 import tempfile
+from importlib import import_module
+from pathlib import Path
 from unittest.mock import patch
 from datetime import timedelta
 
 from PIL import Image
+from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, connection, transaction
@@ -12,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CustomUser, ResidentProfile, VisitorProfile
-from .models import AuditLog, IDDocument, VisitRequest
+from .models import AuditLog, IDDocument, PrivateIDFile, VisitRequest
 from .services import decide_visit, review_document
 
 
@@ -331,11 +334,123 @@ class VisitWorkflowTests(TestCase):
         self.assertEqual(self.client.get("/media/"+document.file.name).status_code, 404)
         self.assertEqual(self.client.get(reverse("id_file", args=[document.pk])).status_code, 302)
 
+    def test_retrying_valid_request_creates_one_visit_and_audit(self):
+        data = self.data()
+        first = self.client.post(reverse("visit_create"), data)
+        second = self.client.post(reverse("visit_create"), data)
+        self.assertRedirects(second, first.url)
+        self.assertEqual(VisitRequest.objects.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(action="VISIT_CREATED").count(), 1)
+
+    def test_retrying_id_upload_creates_one_private_file(self):
+        for _ in range(2):
+            response = self.client.post(reverse("id_upload"), {"document_type": "School ID", "file": sample_id()})
+            self.assertRedirects(response, reverse("id_list"))
+        self.assertEqual(PrivateIDFile.objects.count(), 1)
+        self.assertEqual(IDDocument.objects.count(), 1)
+        self.assertEqual(AuditLog.objects.filter(action="ID_SUBMITTED").count(), 1)
+
+    def test_private_id_download_on_a_new_host(self):
+        document = self.verified()
+        self.client.force_login(self.admin)
+        with tempfile.TemporaryDirectory() as empty_root, override_settings(MEDIA_ROOT=empty_root):
+            response = self.client.get(reverse("id_file", args=[document.pk]))
+            self.assertEqual(b"".join(response.streaming_content), sample_id().read())
+            self.assertEqual(list(Path(empty_root).iterdir()), [])
+
+    def test_legacy_file_import_and_rollback_preserve_bytes(self):
+        migration = import_module("visits.migrations.0004_private_id_storage")
+        name = "ids/legacy.png"
+        original = Path(self.storage.name, name)
+        original.parent.mkdir()
+        original.write_bytes(sample_id().read())
+        document = IDDocument.objects.create(visitor=self.profile, document_type="Legacy ID", file=name)
+        migration.import_private_files(apps, connection.schema_editor())
+        original.unlink()
+        with document.file.open() as stored:
+            self.assertEqual(stored.read(), sample_id().read())
+        migration.restore_private_files(apps, connection.schema_editor())
+        self.assertEqual(original.read_bytes(), sample_id().read())
+
+    def test_missing_legacy_file_blocks_migration(self):
+        migration = import_module("visits.migrations.0004_private_id_storage")
+        IDDocument.objects.create(visitor=self.profile, document_type="Legacy ID", file="ids/missing.png")
+        with self.assertRaisesRegex(RuntimeError, "Restore media/private"), transaction.atomic():
+            migration.import_private_files(apps, connection.schema_editor())
+        self.assertFalse(PrivateIDFile.objects.exists())
+        self.assertEqual(IDDocument.objects.count(), 1)
+
+    def test_upload_and_audit_roll_back_together(self):
+        with patch("visits.views.record_action", side_effect=RuntimeError("audit unavailable")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("id_upload"), {"document_type": "School ID", "file": sample_id()})
+        self.assertFalse(IDDocument.objects.exists())
+        self.assertFalse(PrivateIDFile.objects.exists())
+
+    def test_pagination_reaches_older_ids_and_keeps_owners_separate(self):
+        documents = [IDDocument(visitor=self.profile, document_type=f"Sample {i}", file=f"ids/{i}.png") for i in range(101)]
+        IDDocument.objects.bulk_create(documents)
+        oldest = IDDocument.objects.order_by("uploaded_at", "pk").first()
+        IDDocument.objects.create(visitor=self.other_profile, document_type="Other owner's ID", file="ids/other.png")
+        url = reverse("id_list")
+        first = self.client.get(url, {"page": "invalid"})
+        self.assertContains(first, "Page 1 of 7")
+        self.assertNotContains(first, "Other owner")
+        last = self.client.get(url, {"page": 7})
+        self.assertContains(last, f"<strong>{oldest.document_type}</strong>", html=True)
+        self.assertEqual(last.context["page_obj"].paginator.count, 101)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(url).context["page_obj"].paginator.count, 102)
+
+    def test_anonymous_id_pages_redirect_to_login(self):
+        document = self.verified()
+        self.client.logout()
+        for route in ("id_upload", "id_list", "id_review", "id_file"):
+            args = [document.pk] if route in ("id_review", "id_file") else []
+            path = reverse(route, args=args)
+            self.assertRedirects(self.client.get(path), f"{reverse('login')}?next={path}")
+
+    @override_settings(DEBUG=False)
+    def test_foreign_and_malformed_visit_urls_show_custom_404(self):
+        visit = self.visit()
+        self.client.force_login(self.other)
+        for url in (reverse("visit_detail", args=[visit.pk]), "/visits/invalid-id/", "/missing-page/"):
+            response = self.client.get(url)
+            self.assertTemplateUsed(response, "404.html")
+            self.assertContains(response, "Page not found", status_code=404)
+            self.assertNotContains(response, visit.purpose, status_code=404)
+
+    @override_settings(DEBUG=False)
+    def test_server_error_renders_generic_recovery_page(self):
+        self.client.raise_request_exception = False
+        with patch("visits.views.visible_visits", side_effect=RuntimeError("private diagnostic detail")):
+            response = self.client.get(reverse("visit_list"))
+        self.assertTemplateUsed(response, "500.html")
+        self.assertContains(response, "Something went wrong", status_code=500)
+        self.assertNotContains(response, "private diagnostic detail", status_code=500)
+
+    def test_invalid_review_keeps_pending_id_and_audit_unchanged(self):
+        document = IDDocument.objects.create(visitor=self.profile, document_type="School ID", file=sample_id())
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("id_review", args=[document.pk]), {"decision": "REJECTED", "review_note": "   "})
+        self.assertContains(response, "Give the visitor a reason")
+        document.refresh_from_db()
+        self.assertEqual(document.review_status, "PENDING")
+        self.assertFalse(AuditLog.objects.filter(entity_id=document.pk).exists())
+
+    def test_id_post_forms_enforce_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        document = IDDocument.objects.create(visitor=self.profile, document_type="School ID", file=sample_id())
+        for user, url in [(self.visitor, reverse("id_upload")), (self.admin, reverse("id_review", args=[document.pk]))]:
+            client.force_login(user)
+            self.assertContains(client.get(url), "csrfmiddlewaretoken")
+            self.assertEqual(client.post(url, {}).status_code, 403)
+
     def test_new_tables_are_not_accessible_to_supabase_api_roles(self):
         with connection.cursor() as cursor:
             cursor.execute("SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')")
             for (role,) in cursor.fetchall():
-                for model in [VisitRequest, IDDocument, AuditLog]:
+                for model in [VisitRequest, IDDocument, PrivateIDFile, AuditLog]:
                     for privilege in ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"]:
                         cursor.execute("SELECT has_table_privilege(%s, %s, %s)", [role, model._meta.db_table, privilege])
                         self.assertFalse(cursor.fetchone()[0])
