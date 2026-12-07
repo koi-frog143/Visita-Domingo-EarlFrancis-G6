@@ -7,7 +7,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from .passes import pass_available
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.decorators import role_required
@@ -25,7 +25,7 @@ def visible_visits(user):
         return visits.filter(resident__user=user)
     if user.role == CustomUser.Role.ADMIN:
         return visits
-    # The guard's QR workflow is outside PD2; do not disclose pending visits.
+    # Guards see visit details only when they present a valid pass.
     raise PermissionDenied
 
 
@@ -69,8 +69,11 @@ def visit_create(request):
 @login_required
 def visit_detail(request, pk):
     visit = get_object_or_404(visible_visits(request.user), pk=pk)
+    entry_pass = getattr(visit, "entry_pass", None)
+    events = list(entry_pass.events.select_related("guard")) if entry_pass else []
     return render(request, "visits/detail.html", {
-        "visit": visit, "now": timezone.now(), "decision_form": DecisionForm() if visit.can_edit else None,
+        "visit": visit, "gate_events": events,
+        "show_pass": bool(entry_pass and pass_available(visit, {event.kind for event in events})), "decision_form": DecisionForm() if visit.can_edit else None,
         "verified_id": IDDocument.objects.filter(visitor=visit.visitor, review_status="VERIFIED").exists(),
     })
 
