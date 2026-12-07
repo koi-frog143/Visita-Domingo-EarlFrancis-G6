@@ -9,7 +9,6 @@
     {% if user.role == 'VISITOR' or user.role == 'ADMIN' %}<a class="nav-item {% if active_nav == 'ids' %}is-active{% endif %}" href="{% url 'id_list' %}" {% if active_nav == 'ids' %}aria-current="page"{% endif %}>{% include 'partials/icon.html' with icon='resident-icon-shield.svg' %}{% if user.role == 'ADMIN' %}ID review{% else %}My ID submissions{% endif %}</a>{% endif %}
     <p class="sidebar-label upcoming-label">COMING SOON</p>
     <span class="nav-item unavailable" aria-disabled="true">{% include 'partials/icon.html' with icon='resident-icon-book.svg' %}Visitor logbook</span>
-    <span class="nav-item unavailable" aria-disabled="true">{% include 'partials/icon.html' with icon='resident-icon-ticket.svg' %}QR visitor passes</span>
   </nav>
   <div class="sidebar-bottom">
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="signout">Log out</button></form>

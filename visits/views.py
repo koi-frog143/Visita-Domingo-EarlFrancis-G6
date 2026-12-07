@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.decorators import role_required
@@ -69,7 +70,7 @@ def visit_create(request):
 def visit_detail(request, pk):
     visit = get_object_or_404(visible_visits(request.user), pk=pk)
     return render(request, "visits/detail.html", {
-        "visit": visit, "decision_form": DecisionForm() if visit.can_edit else None,
+        "visit": visit, "now": timezone.now(), "decision_form": DecisionForm() if visit.can_edit else None,
         "verified_id": IDDocument.objects.filter(visitor=visit.visitor, review_status="VERIFIED").exists(),
     })
 
