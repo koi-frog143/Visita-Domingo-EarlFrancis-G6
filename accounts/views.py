@@ -12,7 +12,7 @@ from .models import VisitorProfile
 def register(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
-    form = RegistrationForm(request.POST or None)
+    form = RegistrationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
@@ -49,7 +49,7 @@ def profile(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def edit_profile(request):
-    form = ProfileUpdateForm(request.POST or None, instance=request.user)
+    form = ProfileUpdateForm(request.POST if request.method == "POST" else None, instance=request.user)
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
