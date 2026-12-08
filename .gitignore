@@ -12,6 +12,7 @@ __pycache__/
 *.sqlite3
 media/
 .local/
+.superdesign/
 staticfiles/
 # Prepared report examples stay local; add your manually completed final report
 # explicitly with git add -f when it is ready for submission.

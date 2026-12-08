@@ -2,8 +2,7 @@
 {% block title %}Log in{% endblock %}
 {% block auth_class %}login-main{% endblock %}
 {% block auth_content %}
-<span class="eyebrow badge">WELCOME HOME</span>
-<h1>Welcome back</h1><p class="auth-description">Sign in to your Visita account and stay in touch.</p>
+<h1>Welcome back</h1><p class="auth-description">Sign in to your Visita account.</p>
 <form method="post" class="login-form" novalidate>{% csrf_token %}
   {% include 'partials/form_field.html' with field=form.username icon='auth-icon-mail.svg' %}
   {% include 'partials/form_field.html' with field=form.password icon='auth-icon-lock.svg' %}
@@ -12,5 +11,4 @@
   <button class="btn btn-primary btn-block" type="submit">Log in</button>
 </form>
 <p class="auth-foot">New here? <a href="{% url 'register' %}">Create an account</a></p>
-<p class="auth-security">{% include 'partials/icon.html' with icon='auth-icon-shield1.svg' %}Safe, private and made for your community.</p>
 {% endblock %}
