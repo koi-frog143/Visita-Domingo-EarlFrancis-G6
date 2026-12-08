@@ -10,6 +10,10 @@ select, textarea { font: inherit; color: var(--ink); }
 .visit-intro .btn { margin-top: 10px; }
 .visit-intro .form-actions { flex-wrap: wrap; margin-top: 12px; }
 .visit-intro .form-group { margin-top: 20px; }
+.arrival-pass { margin: 20px 0; padding: clamp(12px, 2vw, 24px); text-align: center; background: white; color: var(--forest); border-radius: 12px; border-top: 5px solid var(--forest); }
+.arrival-pass figcaption { font: 400 1.55rem/1.2 var(--display-font); padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.arrival-pass img { display: block; max-width: 100%; height: auto; margin: 12px auto; image-rendering: pixelated; }
+.arrival-pass p { margin-bottom: 0; }
 .visit-form-layout > *, .visit-table-wrap { min-width: 0; }
 .visit-status { display: inline-block; padding: 6px 13px; border-radius: 30px; font-size: 12px; font-weight: 600; background: var(--canvas); color: var(--forest); white-space: nowrap; }
 .status-pending { background: #fff2df; color: #80551f; }
@@ -31,6 +35,13 @@ select, textarea { font: inherit; color: var(--ink); }
 .visit-purpose { padding-block: 26px; overflow-wrap: anywhere; }
 .visit-purpose p { white-space: normal; }
 .review-back { margin-top: 28px; }
+.gate-panel { max-width: 48rem; }
+.scan-options { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; margin-top: 24px; }
+.scan-upload { min-width: 0; max-width: 100%; }
+.scan-upload label { display: block; font-weight: 650; margin-bottom: 6px; }
+.scan-upload input { max-width: 100%; color: var(--muted); }
+.scan-upload input::file-selector-button { font: inherit; color: var(--forest); background: var(--cream); padding: 9px 14px; margin-right: 10px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.gate-panel video { max-width: 100%; border-radius: var(--radius); }
 .page-header { flex-wrap: wrap; }
 @media (max-width: 900px) { .visit-form-layout { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {

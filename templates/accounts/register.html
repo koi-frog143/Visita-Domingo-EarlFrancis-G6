@@ -2,9 +2,8 @@
 {% block title %}Register{% endblock %}
 {% block auth_class %}register-main{% endblock %}
 {% block auth_content %}
-<span class="eyebrow badge">JOIN OUR COMMUNITY</span><h1>Create your account</h1>
-<p class="auth-description">Just a few details and you will be right at home.</p>
-<p class="registration-note">Visitor sign-up. Resident and staff accounts are assigned by an administrator.</p>
+<h1>Create your visitor account</h1>
+<p class="registration-note">For a resident or staff account, contact your administrator.</p>
 <form method="post" novalidate>{% csrf_token %}
   {% include 'partials/form_field.html' with field=form.full_name icon='signup-icon-user.svg' %}
   {% include 'partials/form_field.html' with field=form.email icon='signup-icon-mail.svg' %}

@@ -7,32 +7,37 @@
 <main id="main-content">
   <section class="container hero" id="the-visita-way">
     <div class="hero-copy">
-      <span class="eyebrow badge">A WARMER WAY TO WELCOME</span>
-      <h1>Good visits.<br>Great connections.</h1>
-      <p>A simpler, more thoughtful way to bring people together. Visita connects visitors, hosts, and the front desk through secure accounts and a familiar welcome.</p>
-      <div class="hero-actions"><a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'register' %}{% endif %}">Explore your space</a><a class="btn btn-outline" href="#features">Learn how it works</a></div>
-      <p class="trust-line">{% include 'partials/icon.html' with icon='landing-icon-shield.svg' %}A caring community, supported by secure records</p>
+      <h1>Welcome to <em>Visita.</em></h1>
+      <p>Coming to see someone? Let your host know when to expect you, then bring your pass to the gate.</p>
+      <div class="hero-actions">
+        {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'dashboard' %}">Open dashboard</a>{% else %}<a class="btn btn-primary" href="{% url 'register' %}">Create a visitor account</a>{% endif %}
+        <a class="hero-link" href="#features">How visits work <span aria-hidden="true">↓</span></a>
+      </div>
     </div>
-    <div class="hero-visual" aria-label="A safe and welcoming residence">
-      <img class="hero-circle circle-large" src="{% static 'figma/landing-decorative-circle.svg' %}" alt="">
-      <img class="hero-circle circle-small" src="{% static 'figma/landing-decorative-circle1.svg' %}" alt="">
-      <img class="hero-stars" src="{% static 'figma/landing-background-motif-stars.svg' %}" alt="">
-      <img class="residence-art" src="{% static 'figma/landing-illustration-caring-residence.svg' %}" alt="Illustration of a welcoming residence">
-      <div class="floating-card peace-card">{% include 'partials/icon.html' with icon='landing-icon-shield1.svg' %}<div><strong>A little more peace.</strong><p>Your community, safely connected.</p></div></div>
-      <div class="floating-card welcome-card">{% include 'partials/icon.html' with icon='landing-icon-box.svg' %}<div><strong>A space for you.</strong><p>Feel welcome from the start.</p></div></div>
-    </div>
+    <figure class="welcome-art">
+      <img src="{% static 'images/nipa-landscape-480.webp' %}"
+           srcset="{% static 'images/nipa-landscape-480.webp' %} 480w, {% static 'images/nipa-landscape-960.webp' %} 960w"
+           sizes="(max-width: 700px) 92vw, (max-width: 1350px) 46vw, 610px"
+           width="960" height="1333" fetchpriority="high" alt="">
+      <figcaption>Detail from <a href="https://commons.wikimedia.org/wiki/File:Fabi%C3%A1n_de_la_Rosa_-_Filipino_landscape_with_Nipa_hut_(1905).jpg"><cite>Filipino landscape with Nipa hut</cite></a>, Fabián de la Rosa, 1905.</figcaption>
+    </figure>
   </section>
   <section class="container features-section" id="features">
-    <img class="feature-wave" src="{% static 'figma/landing-background-motif-wave.svg' %}" alt="">
-    <h2>A familiar welcome starts here</h2>
-    <div class="cards feature-cards">
-      <a class="card feature-card" href="{% url 'register' %}"><span class="icon-tile">{% include 'partials/icon.html' with icon='landing-icon-book.svg' %}</span><h3>Visitor accounts</h3><p>A warm welcome starts with a simple sign-up.</p></a>
-      <a class="card feature-card" href="{% url 'login' %}"><span class="icon-tile">{% include 'partials/icon.html' with icon='landing-icon-ticket.svg' %}</span><h3>A space for every role</h3><p>Dedicated dashboards for your community.</p></a>
-      <a class="card feature-card" href="{% url 'profile' %}"><span class="icon-tile">{% include 'partials/icon.html' with icon='landing-icon-wallet.svg' %}</span><h3>Your details, together</h3><p>Keep your personal profile up to date.</p></a>
-    </div>
+    <h2>From request to arrival</h2>
+    <ol class="feature-cards" role="list">
+      <li class="feature-card"><span class="icon-tile"><img src="{% static 'vendor/feather/calendar.svg' %}" alt="" width="24" height="24"></span><h3>Request a visit</h3><p>Choose your resident host and tell them when you plan to arrive.</p></li>
+      <li class="feature-card"><span class="icon-tile"><img src="{% static 'vendor/feather/check-circle.svg' %}" alt="" width="24" height="24"></span><h3>Get your QR pass</h3><p>Once your host approves, open your visit details to find your pass.</p></li>
+      <li class="feature-card"><span class="icon-tile"><img src="{% static 'vendor/feather/log-in.svg' %}" alt="" width="24" height="24"></span><h3>Check in at the gate</h3><p>Show your pass to the guard for scanning when you arrive and when you leave.</p></li>
+    </ol>
   </section>
-  <section class="container community-section" id="community"><span class="eyebrow">THE VISITA COMMUNITY</span><h2>Different roles. One welcoming place.</h2><p>Administrators, security guards, residents, and visitors. Connected through a safer, more thoughtful shared space.</p></section>
+  <section class="community-section" id="community"><div class="container">
+    <h2>The Visita community</h2>
+    <dl class="community-roles">
+      <div><dt>Visitors &amp; residents</dt><dd>Visitors plan their arrival, and residents review their requests.</dd></div>
+      <div><dt>Guards &amp; administrators</dt><dd>Guards scan passes at entry and exit. Administrators oversee visit records.</dd></div>
+    </dl>
+  </div></section>
 </main>
-<footer class="footer"><div class="container"><span>Visita</span><p>Your community. Your comfort. Your space.</p></div></footer>
+<footer class="footer"><div class="container"><a href="#the-visita-way">Back to top ↑</a></div></footer>
 </div>
 {% endblock %}
